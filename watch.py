@@ -398,6 +398,12 @@ def gold_msgs(sig, old, today):
                 out.append(f"{name}: {old[k]} → {v}")
                 new[k + "_day"] = today
             new[k] = v
+    for k, name in (("az", "CDC ActionZone"), ("atr", "CDC ATR Trailing Stop")):
+        v = (sig.get("cdc") or {}).get(k)
+        if v is not None and v != old.get(k):
+            if k in old:
+                out.append(f"{name} รายสัปดาห์: เปลี่ยนเป็นฝั่ง{'ซื้อ' if v else 'ขาย'}")
+            new[k] = v
     rule = sig["rule"]
     if rule["d"][:7] != old.get("rule_m"):
         if old.get("rule_m"):
