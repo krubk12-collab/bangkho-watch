@@ -387,6 +387,40 @@ def check_apihub(state):
         del sent[k]   # หายแล้ว — ถ้ากลับมาเป็นอีกจะเตือนใหม่
 
 
+def gold_msgs(sig, old, today):
+    """เทียบสัญญาณทองกับรอบก่อน → (ข้อความที่ต้องส่ง, สถานะใหม่) · รอบแรกแค่จำ ไม่ส่ง"""
+    new, out = dict(old), []
+    lv = lambda a: None if None in a else ("ยังไม่หนุนทอง", "ยังไม่หนุนทอง", "ก้ำกึ่ง", "หนุนทอง")[sum(a)]
+    for k, name in (("short", "ระยะสั้น 1 เดือน"), ("mid", "ระยะกลาง 6 เดือน")):
+        v = lv(sig[k])
+        if v and v != old.get(k) and old.get(k + "_day") != today:      # ไม่เกินวันละครั้ง กันสัญญาณแกว่ง
+            if old.get(k):
+                out.append(f"{name}: {old[k]} → {v}")
+                new[k + "_day"] = today
+            new[k] = v
+    rule = sig["rule"]
+    if rule["d"][:7] != old.get("rule_m"):
+        if old.get("rule_m"):
+            out.append("กฎสิ้นเดือน: " + ("อยู่ในแผนทองคำ" if rule["in"] else "อยู่นอกแผนทองคำ") + f" (ห่างเส้น 200 วัน {sig['ma200']:+.1f}%)")
+        new["rule_m"] = rule["d"][:7]
+    if abs(sig["day"]) >= 3 and old.get("move_d") != sig["dayD"]:
+        out.append(f"ทองคำเป็นเงินบาทขยับ {sig['day']:+.1f}% ในวันเดียว")
+        new["move_d"] = sig["dayD"]
+    return out, new
+
+
+def check_gold(state):
+    """สัญญาณทองคำจาก /gpf/gold.php → Telegram + แอป /idea/ เฉพาะตอนเปลี่ยน"""
+    try:
+        sig = json.loads(http(f"{SITE}/gpf/gold.php", timeout=40)[1])["sig"]
+        out, state["gold"] = gold_msgs(sig, state.get("gold", {}), now.strftime("%Y-%m-%d"))
+    except Exception as e:
+        print("เช็กทองคำไม่สำเร็จ:", type(e).__name__)
+        return
+    if out:
+        send_tg("🥇 ทองคำ กบข.\n" + "\n".join(out) + f"\n{SITE}/gpf/gold.html")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     state_path = os.path.join(OUT, "state.json")
@@ -402,6 +436,7 @@ def main():
     except Exception as e:
         status["errors"].append(f"ตรวจระบบย่อยไม่สำเร็จ: {type(e).__name__}")
     check_apihub(state)
+    check_gold(state)
 
     # 1) หน้าเว็บจริงยังเปิดได้ไหม
     checks = check_site()
