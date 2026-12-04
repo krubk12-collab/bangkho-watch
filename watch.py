@@ -402,12 +402,12 @@ def gold_msgs(sig, old, today):
         v = (sig.get("cdc") or {}).get(k)
         if v is not None and v != old.get(k):
             if k in old:
-                out.append(f"{name} รายสัปดาห์: เปลี่ยนเป็นฝั่ง{'ซื้อ' if v else 'ขาย'}")
+                out.append((("🟢 เพิ่มแผนทองคำเป็นเต็มจำนวนได้" if v else "🔴 ลดแผนทองคำเหลือครึ่งหนึ่ง") + " — " if k == "az" else "") + f"{name} รายสัปดาห์เปลี่ยนเป็นฝั่ง{'ซื้อ' if v else 'ขาย'}")
             new[k] = v
     rule = sig["rule"]
     if rule["d"][:7] != old.get("rule_m"):
         if old.get("rule_m"):
-            out.append("กฎสิ้นเดือน: " + ("อยู่ในแผนทองคำ" if rule["in"] else "อยู่นอกแผนทองคำ") + f" (ห่างเส้น 200 วัน {sig['ma200']:+.1f}%)")
+            out.append(f"สรุปประจำเดือน (ไว้เทียบ): ราคา{'เหนือ' if rule['in'] else 'ต่ำกว่า'}ค่าเฉลี่ย 200 วัน ตอนนี้ห่าง {sig['ma200']:+.1f}%")
         new["rule_m"] = rule["d"][:7]
     if abs(sig["day"]) >= 3 and old.get("move_d") != sig["dayD"]:
         out.append(f"ทองคำเป็นเงินบาทขยับ {sig['day']:+.1f}% ในวันเดียว")
